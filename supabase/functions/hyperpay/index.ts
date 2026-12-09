@@ -5,6 +5,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 // Test server. For go-live: BASE=https://eu-prod.oppwa.com, set
 // HYPERPAY_ENTITY_ID + HYPERPAY_ACCESS_TOKEN to live values, HYPERPAY_TEST=false.
 const BASE      = Deno.env.get('HYPERPAY_BASE')      || 'https://eu-test.oppwa.com';
+// Server-to-server calls go through our static-IP proxy when set, so HyperPay
+// sees a fixed whitelisted IP. The browser widget still loads from BASE directly.
+const API_BASE  = Deno.env.get('HYPERPAY_PROXY_BASE') || BASE;
 const ENTITY_ID = Deno.env.get('HYPERPAY_ENTITY_ID') || '8ac7a4d9a18c939b01a19607cd92106e';
 const TOKEN     = Deno.env.get('HYPERPAY_ACCESS_TOKEN') || '';
 const IS_TEST   = (Deno.env.get('HYPERPAY_TEST') || 'true') !== 'false';
@@ -80,7 +83,7 @@ serve(async (req) => {
         params.set('customParameters[3DS2_enrolled]', 'true');
       }
 
-      const res  = await fetch(`${BASE}/v1/checkouts`, {
+      const res  = await fetch(`${API_BASE}/v1/checkouts`, {
         method:  'POST',
         headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
         body:    params.toString(),
@@ -105,7 +108,7 @@ serve(async (req) => {
       const checkoutId = (resourcePath.match(/checkouts\/([^/]+)\/payment/) || [])[1];
       if (!checkoutId) return json({ error: 'Bad resourcePath' }, 400);
 
-      const res  = await fetch(`${BASE}${resourcePath}?entityId=${ENTITY_ID}`, {
+      const res  = await fetch(`${API_BASE}${resourcePath}?entityId=${ENTITY_ID}`, {
         headers: { Authorization: `Bearer ${TOKEN}` },
       });
       const data = await res.json();
