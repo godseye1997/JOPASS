@@ -60,7 +60,7 @@ serve(async (req) => {
       }
 
       const price  = parseFloat(opening.jopass_price || '0');
-      const amount = price.toFixed(2);
+      const amount = price.toFixed(2); // HyperPay expects 2-decimal JOD amounts for this account
       const mtx    = crypto.randomUUID();
 
       const params = new URLSearchParams();
@@ -89,6 +89,7 @@ serve(async (req) => {
         body:    params.toString(),
       });
       const data = await res.json();
+      console.log('HyperPay prepare:', 'amount=', amount, 'code=', data.result?.code, 'desc=', data.result?.description);
       if (!data.id) return json({ error: data.result?.description || 'Could not start payment', raw: data }, 502);
       const integrity = data.integrity || '';
 
@@ -113,6 +114,7 @@ serve(async (req) => {
       });
       const data = await res.json();
       const code = data.result?.code || '';
+      console.log('HyperPay status:', checkoutId, 'code=', code, 'desc=', data.result?.description);
       const paid = SUCCESS.test(code);
 
       const { data: intent } = await db
